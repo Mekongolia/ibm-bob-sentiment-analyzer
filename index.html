@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Customer Sentiment &amp; CS Response Generator</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="min-h-screen bg-slate-100">
+
+  <!-- ═══════════════════════════════════════════════════════
+       HEADER
+  ═══════════════════════════════════════════════════════ -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div>
+        <div class="header-title-row">
+          <!-- App Icon -->
+          <svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true">
+            <rect width="30" height="30" rx="8" fill="#3b82d4"/>
+            <path d="M8 15c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7-7-3.13-7-7z"
+                  fill="none" stroke="#fff" stroke-width="1.6"/>
+            <path d="M11.5 15l2.7 2.7L19.5 11"
+                  stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <h1 class="header-title">
+            AI Customer Sentiment <span class="header-title-accent">&amp;</span> CS Response Generator
+          </h1>
+        </div>
+        <p class="header-subtitle">
+          Automated e-commerce review analyzer with multi-layer AI logic
+        </p>
+      </div>
+
+      <!-- AI Active Badge -->
+      <div class="ai-badge">
+        <span class="ai-badge-dot badge-pulse"></span>
+        <span class="ai-badge-label">AI Agent Active</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════════════════════════
+       MAIN CONTENT
+  ═══════════════════════════════════════════════════════ -->
+  <main class="main-container">
+
+    <!-- ── KPI SUMMARY CARDS ── -->
+    <section class="kpi-grid" aria-label="KPI Summary">
+
+      <div class="card kpi-card">
+        <p class="kpi-label">Total Ulasan Diproses</p>
+        <p class="kpi-value text-slate-800" id="kpiTotal">0</p>
+        <p class="kpi-sub">sesi ini</p>
+      </div>
+
+      <div class="card kpi-card">
+        <p class="kpi-label">Sentimen Positif</p>
+        <p class="kpi-value kpi-positive" id="kpiPositive">—</p>
+        <div class="metric-bar mt-3">
+          <div class="metric-fill bg-green-400" id="kpiPositiveFill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="card kpi-card">
+        <p class="kpi-label">Sentimen Negatif</p>
+        <p class="kpi-value kpi-negative" id="kpiNegative">—</p>
+        <div class="metric-bar mt-3">
+          <div class="metric-fill bg-red-400" id="kpiNegativeFill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="card kpi-card">
+        <p class="kpi-label">High Priority Items</p>
+        <p class="kpi-value kpi-urgent" id="kpiHigh">—</p>
+        <p class="kpi-sub">perlu tindakan segera</p>
+      </div>
+
+    </section>
+
+    <!-- ── INPUT SECTION ── -->
+    <section class="card input-section" aria-label="Input Ulasan">
+      <h2 class="section-title">📋 Input Ulasan Pelanggan</h2>
+      <p class="section-desc">
+        Pilih sampel cepat atau tulis ulasan sendiri, lalu klik
+        <strong>Analisis dengan AI</strong>.
+      </p>
+
+      <!-- Quick Test Buttons -->
+      <div class="sample-bar">
+        <span class="sample-bar-label">Quick Test:</span>
+        <button class="btn-sample" id="btn-bad"
+                onclick="loadSample('bad')">😠 Ulasan Buruk</button>
+        <button class="btn-sample" id="btn-good"
+                onclick="loadSample('good')">😊 Ulasan Bagus</button>
+        <button class="btn-sample" id="btn-neutral"
+                onclick="loadSample('neutral')">😐 Ulasan Netral</button>
+      </div>
+
+      <!-- Textarea -->
+      <textarea
+        id="reviewInput"
+        class="review-textarea"
+        placeholder="Contoh: Produk ini sangat mengecewakan. Baterai baru 3 jam sudah drop 40%..."></textarea>
+
+      <!-- Submit -->
+      <div class="flex justify-end mt-3">
+        <button class="btn-primary" onclick="runAnalysis()">
+          <span class="mr-1">🔍</span> Analisis dengan AI
+        </button>
+      </div>
+    </section>
+
+    <!-- ── LOADING STATE ── -->
+    <div id="loadingState" class="loading-wrapper" style="display:none;">
+      <div class="loading-dots">
+        <span>●</span><span>●</span><span>●</span>
+      </div>
+      <p class="loading-text">
+        AI Agent sedang menganalisis ulasan
+        <span id="loadingLayer" class="loading-layer"></span>…
+      </p>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════
+         RESULT CONTAINER  (hidden until first analysis)
+    ═══════════════════════════════════════════════════════ -->
+    <div id="resultContainer" style="display:none;">
+
+      <!-- ── LAYER 1 : SENTIMENT ANALYSIS ── -->
+      <section class="card result-section mb-6" aria-label="Layer 1 Result">
+        <div class="layer-header">
+          <div>
+            <span class="layer-badge layer-badge-blue">Layer 1 — Sentiment Analyst</span>
+            <h2 class="section-title mt-2">Analisis Sentimen Ulasan</h2>
+          </div>
+          <div id="overallSentimentBadge"></div>
+        </div>
+
+        <!-- Dimension metric bars -->
+        <div id="metricScores" class="metric-grid"></div>
+
+        <!-- Chart + Narrative -->
+        <div id="chartNarrativeGrid" class="chart-narrative-grid">
+          <div class="chart-wrapper">
+            <canvas id="sentimentChart" width="210" height="210"></canvas>
+            <p class="chart-caption">Distribusi Dimensi Sentimen</p>
+          </div>
+          <div>
+            <h3 class="narrative-label">Ringkasan Naratif</h3>
+            <div id="narrativeSummary" class="narrative-body"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── LAYER 2A : ACTION ITEMS ── -->
+      <section class="card result-section mb-6" aria-label="Layer 2A Result">
+        <span class="layer-badge layer-badge-purple">Layer 2A — Strategic Action Items</span>
+        <div class="layer-header mt-2">
+          <h2 class="section-title">Rekomendasi Tindakan Internal</h2>
+          <div id="prioritySummaryChips" class="flex gap-2 flex-wrap"></div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="action-table" id="actionTable">
+            <thead>
+              <tr>
+                <th>Prioritas</th>
+                <th>Tim</th>
+                <th>Action Item</th>
+                <th>Target</th>
+              </tr>
+            </thead>
+            <tbody id="actionTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ── LAYER 2B : CS AUTO-REPLY ── -->
+      <section class="card result-section" aria-label="Layer 2B Result">
+        <span class="layer-badge layer-badge-green">Layer 2B — CS Auto-Reply Draft</span>
+        <div class="layer-header mt-2">
+          <h2 class="section-title">Draf Balasan Customer Service</h2>
+          <button class="copy-btn" id="copyBtn" onclick="copyCSReply()">
+            📋 Salin Teks
+          </button>
+        </div>
+        <div id="csReplyDraft" class="cs-reply"></div>
+      </section>
+
+    </div><!-- /resultContainer -->
+
+  </main>
+
+  <!-- ═══════════════════════════════════════════════════════
+       FOOTER
+  ═══════════════════════════════════════════════════════ -->
+  <footer class="app-footer">
+    Made with IBM Bob
+  </footer>
+
+  <!-- Main Application Script -->
+  <script src="app.js"></script>
+</body>
+</html>
